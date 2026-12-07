@@ -1,0 +1,5 @@
+.admin-secrets.json
+__pycache__/
+*.pyc
+server.py
+supabase-setup.sql

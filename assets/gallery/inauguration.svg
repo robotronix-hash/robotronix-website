@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750">
+  <rect width="1200" height="750" fill="#ffffff"/>
+  <text x="80" y="310" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="900" fill="#101010">INAUGURATION</text>
+  <text x="80" y="395" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="900" fill="#2f8d7c">OF ROBOTRONIX</text>
+  <text x="80" y="475" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="600" fill="#3f4a4a">MMIT Mechatronics &amp; Automation Student Body · 2026</text>
+  <g transform="translate(900, 235)">
+    <rect x="0" y="40" width="195" height="150" rx="24" fill="#f4f5f7" stroke="#101010" stroke-width="6"/>
+    <circle cx="64" cy="105" r="22" fill="#7fd1c1" stroke="#101010" stroke-width="5"/>
+    <circle cx="131" cy="105" r="22" fill="#7fd1c1" stroke="#101010" stroke-width="5"/>
+    <path d="M 64 150 Q 97 174 131 150" fill="none" stroke="#101010" stroke-width="6" stroke-linecap="round"/>
+    <line x1="97" y1="40" x2="97" y2="8" stroke="#101010" stroke-width="6"/>
+    <circle cx="97" cy="2" r="11" fill="#7fd1c1" stroke="#101010" stroke-width="5"/>
+  </g>
+</svg>

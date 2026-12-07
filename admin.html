@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal | Robotronix Club</title>
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-body">
+
+    <div class="admin-boot" id="admin-boot">
+        <i class="fa-solid fa-circle-notch fa-spin"></i> Checking session...
+    </div>
+
+    <!-- Login Gate -->
+    <div class="admin-overlay" id="admin-login-overlay" aria-hidden="true">
+        <form class="admin-login-card" id="admin-login-form">
+            <span class="badge badge-lime mb-3"><i class="fa-solid fa-shield-halved"></i> SECURE ADMIN</span>
+            <h3>ROBOTRONIX PORTAL</h3>
+            <p class="hint">Sign in to upload event photos to the Gallery or update team details — zero GitHub needed.</p>
+
+            <div class="admin-field">
+                <label for="login-username" id="login-username-label">Username</label>
+                <input id="login-username" type="text" value="admin" autocomplete="username" required>
+            </div>
+            <div class="admin-field">
+                <label for="login-password">Password</label>
+                <input id="login-password" type="password" placeholder="Enter admin password" autocomplete="current-password" required>
+            </div>
+
+            <div class="admin-error" id="login-error" role="alert"></div>
+
+            <div class="admin-login-actions">
+                <button type="submit" class="admin-btn primary" id="login-submit-btn">
+                    <i class="fa-solid fa-lock-open"></i> SIGN IN
+                </button>
+                <a href="index.html" class="admin-btn">
+                    <i class="fa-solid fa-arrow-left"></i> BACK TO SITE
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Authenticated Admin Workspace -->
+    <div class="admin-panel" id="admin-panel">
+        <header class="admin-panel-head">
+            <h3>
+                <span class="badge badge-lime"><i class="fa-solid fa-shield-halved"></i> ADMIN</span>
+                ROBOTRONIX MANAGER
+            </h3>
+            <div class="admin-toolbar">
+                <span class="admin-who" id="admin-who">Signed in as admin</span>
+                <a href="index.html#gallery" class="admin-btn"><i class="fa-solid fa-eye"></i> VIEW GALLERY</a>
+                <button type="button" class="admin-btn danger" id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> LOGOUT</button>
+            </div>
+        </header>
+
+        <nav class="admin-tabs" role="tablist">
+            <button type="button" class="admin-tab active" data-tab="gallery" role="tab" aria-selected="true">
+                <i class="fa-solid fa-images"></i> EVENT GALLERY
+            </button>
+            <button type="button" class="admin-tab" data-tab="team" role="tab" aria-selected="false">
+                <i class="fa-solid fa-users"></i> TEAM DIRECTORY
+            </button>
+            <button type="button" class="admin-tab" data-tab="security" role="tab" aria-selected="false">
+                <i class="fa-solid fa-cloud"></i> CLOUD TOOLS &amp; SECURITY
+            </button>
+        </nav>
+
+        <main class="admin-panel-body">
+            <!-- TAB 1: EVENT GALLERY -->
+            <section id="tab-gallery" class="admin-tab-pane">
+                <div class="admin-note">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Upload JPG, PNG, or WebP event photos directly here. Files are validated (type, magic bytes, and size) and appear immediately on the public <strong>Event Gallery</strong> without touching GitHub.
+                </div>
+
+                <form class="admin-upload-card" id="gallery-upload-form">
+                    <h4 style="margin-bottom: 16px; font-size: 1.1rem;">UPLOAD EVENT PHOTOS</h4>
+
+                    <div class="admin-dropzone" id="upload-dropzone" tabindex="0" role="button" aria-label="Select event photos">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p style="font-weight: 800; margin-bottom: 4px;">Click or drag &amp; drop event photos here</p>
+                        <p class="admin-muted">Supports JPG, PNG, WebP (up to 8 MB per photo · multiple files allowed)</p>
+                        <input type="file" id="gallery-file-input" class="file-input" accept="image/jpeg,image/png,image/webp" multiple>
+                    </div>
+
+                    <div class="admin-preview-strip" id="upload-preview-strip"></div>
+
+                    <div class="admin-grid" style="margin-bottom: 16px;">
+                        <div class="admin-field">
+                            <label for="photo-event">Event / Album Name</label>
+                            <input id="photo-event" type="text" list="event-suggestions" placeholder="Inauguration or SDG Ideathon 2026" required>
+                            <datalist id="event-suggestions">
+                                <option value="Inauguration">
+                                <option value="SDG Ideathon 2026">
+                            </datalist>
+                        </div>
+                        <div class="admin-field">
+                            <label for="photo-title">Photo Title (optional for multi-upload)</label>
+                            <input id="photo-title" type="text" placeholder="e.g. Robotronix Launch Keynote">
+                        </div>
+                        <div class="admin-field">
+                            <label for="photo-date">Event Date / Year</label>
+                            <input id="photo-date" type="text" placeholder="e.g. Sep 2026" value="2026">
+                        </div>
+                    </div>
+
+                    <div class="admin-field">
+                        <label for="photo-caption">Caption (optional)</label>
+                        <textarea id="photo-caption" rows="2" placeholder="Short description of what happened in this moment..."></textarea>
+                    </div>
+
+                    <button type="submit" class="admin-btn primary" id="upload-submit-btn">
+                        <i class="fa-solid fa-upload"></i> PUBLISH TO GALLERY
+                    </button>
+                </form>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; flex-wrap:wrap; gap:10px;">
+                    <h4 style="font-size: 1.1rem;">PUBLISHED PHOTOS (<span id="admin-gallery-count">0</span>)</h4>
+                </div>
+                <div class="admin-gallery-grid" id="admin-gallery-grid">
+                    <!-- populated by admin.js -->
+                </div>
+            </section>
+
+            <!-- TAB 2: TEAM DIRECTORY -->
+            <section id="tab-team" class="admin-tab-pane" style="display:none;">
+                <div class="admin-note">
+                    <i class="fa-solid fa-users"></i>
+                    Update core committee member names, roles, or social URLs and save straight to <code>data.json</code>.
+                </div>
+                <div style="margin-bottom: 18px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="admin-btn primary" id="save-team-btn">
+                        <i class="fa-solid fa-floppy-disk"></i> SAVE TEAM CHANGES
+                    </button>
+                </div>
+                <div id="admin-team-list"></div>
+            </section>
+
+            <!-- TAB 3: CLOUD TOOLS & SECURITY -->
+            <section id="tab-security" class="admin-tab-pane" style="display:none;">
+                <div class="admin-tools-grid">
+                    <div class="admin-upload-card">
+                        <span class="badge badge-lime mb-3">PASSWORD SECURITY</span>
+                        <h4 style="margin-bottom: 12px;">CHANGE ADMIN PASSWORD</h4>
+                        <p class="admin-muted" style="margin-bottom: 16px;">Passwords are stored as salted PBKDF2-SHA256 hashes on the server — never in plain text or frontend JS.</p>
+                        <form id="change-password-form">
+                            <div class="admin-field">
+                                <label for="current-pass">Current Password</label>
+                                <input id="current-pass" type="password" required>
+                            </div>
+                            <div class="admin-field">
+                                <label for="new-pass">New Password (min 10 chars)</label>
+                                <input id="new-pass" type="password" minlength="10" required>
+                            </div>
+                            <button type="submit" class="admin-btn primary">
+                                <i class="fa-solid fa-key"></i> UPDATE PASSWORD
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="admin-upload-card">
+                        <span class="badge bg-black text-white mb-3">VERCEL + DATABASE (NO GITHUB)</span>
+                        <h4 style="margin-bottom: 12px;">LIVE DATABASE DEPLOYMENT SETUP</h4>
+                        <p class="admin-muted" style="margin-bottom: 14px;">This website is ready for <strong>Vercel + Supabase</strong> so you never need GitHub to upload gallery photos, profile photos, or edit team data:</p>
+                        <ol style="padding-left: 18px; display:flex; flex-direction:column; gap:10px; font-size:0.9rem; line-height:1.5;">
+                            <li>Create a free project at <strong>supabase.com</strong> (free Postgres DB + 1 GB photo storage + Auth).</li>
+                            <li>Open <strong>SQL Editor</strong> in Supabase and run the included <code>supabase-setup.sql</code> file once.</li>
+                            <li>In Supabase <strong>Authentication &rarr; Users</strong>, click <strong>Add user</strong> (e.g. <code>admin@robotronix.club</code>) with your strong password.</li>
+                            <li>Paste your Supabase <strong>Project URL</strong> and <strong>anon public key</strong> into <code>club-config.js</code>.</li>
+                            <li>Deploy this folder directly to <strong>Vercel</strong> (<code>vercel --prod</code> via Vercel CLI — zero GitHub needed!).</li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Interactive Aspect-Ratio Crop Modal -->
+    <div class="admin-overlay" id="crop-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Crop photo to website size">
+        <div class="crop-modal-card">
+            <div class="crop-modal-head">
+                <div>
+                    <span class="badge badge-lime" id="crop-size-badge">WEBSITE SIZE · 600 × 750</span>
+                    <h3 id="crop-modal-title" style="margin-top: 8px; font-size: 1.3rem;">CROP PHOTO</h3>
+                </div>
+                <button type="button" class="brutal-icon-btn" id="crop-cancel-btn" aria-label="Close cropper">&times;</button>
+            </div>
+            <p class="admin-muted" style="margin-bottom: 12px;">Drag the photo to position it and use the zoom slider. Cropped to the exact website frame ratio.</p>
+            <div class="crop-stage-wrap">
+                <div class="crop-viewport" id="crop-viewport">
+                    <canvas id="crop-canvas"></canvas>
+                    <div class="crop-grid-overlay" aria-hidden="true"></div>
+                </div>
+            </div>
+            <div class="crop-controls">
+                <label for="crop-zoom" style="font-size:0.78rem; font-weight:800; text-transform:uppercase;">Zoom</label>
+                <input type="range" id="crop-zoom" min="1" max="3" step="0.02" value="1">
+                <span id="crop-zoom-val" class="badge">1.00×</span>
+                <button type="button" class="admin-btn small" id="crop-reset-btn">
+                    <i class="fa-solid fa-arrows-to-dot"></i> CENTER
+                </button>
+            </div>
+            <div class="crop-actions">
+                <button type="button" class="admin-btn" id="crop-cancel-btn-2">CANCEL</button>
+                <button type="button" class="admin-btn primary" id="crop-confirm-btn">
+                    <i class="fa-solid fa-crop-simple"></i> CROP &amp; APPLY
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-toast" id="admin-toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "inauguration-2026",
+    "title": "Official Launch of Robotronix Club",
+    "event": "Inauguration",
+    "date": "2026",
+    "caption": "The official launch of the Robotronix Technical Club at MMIT — where our robotics and mechatronics community began.",
+    "url": "assets/gallery/inauguration.svg"
+  },
+  {
+    "id": "sdg-ideathon-2026",
+    "title": "SDG Ideathon 2026 Showcase",
+    "event": "SDG Ideathon 2026",
+    "date": "2026",
+    "caption": "Our team's showcase at the SDG Ideathon, applying robotics and automation to sustainable development challenges.",
+    "url": "assets/gallery/ideathon.svg"
+  }
+]
