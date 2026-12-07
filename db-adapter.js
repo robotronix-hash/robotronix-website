@@ -67,6 +67,35 @@ async function sbFetch(path, options = {}, accessToken = "") {
     return json;
 }
 
+async function ensureValidAccessToken() {
+    const stored = getStoredSbSession();
+    if (!stored?.access_token) {
+        throw new Error("Session expired. Sign in again.");
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (stored.expires_at && stored.refresh_token && nowSec >= stored.expires_at - 60) {
+        try {
+            const refreshed = await sbFetch("/auth/v1/token?grant_type=refresh_token", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ refresh_token: stored.refresh_token })
+            });
+            const nextSession = {
+                access_token: refreshed.access_token,
+                refresh_token: refreshed.refresh_token || stored.refresh_token,
+                expires_at: refreshed.expires_at || (nowSec + (refreshed.expires_in || 3600)),
+                user: refreshed.user?.email || stored.user
+            };
+            setStoredSbSession(nextSession);
+            return nextSession.access_token;
+        } catch {
+            setStoredSbSession(null);
+            throw new Error("Session expired. Sign in again.");
+        }
+    }
+    return stored.access_token;
+}
+
 async function localFetch(url, options = {}) {
     const headers = new Headers(options.headers || {});
     if (LOCAL_CSRF_TOKEN && options.method && options.method !== "GET") {
@@ -155,7 +184,8 @@ export async function getSession() {
         const stored = getStoredSbSession();
         if (!stored?.access_token) return { authenticated: false, mode: "supabase" };
         try {
-            const user = await sbFetch("/auth/v1/user", { method: "GET" }, stored.access_token);
+            const token = await ensureValidAccessToken();
+            const user = await sbFetch("/auth/v1/user", { method: "GET" }, token);
             return { authenticated: true, user: user?.email || "admin", mode: "supabase" };
         } catch {
             setStoredSbSession(null);
@@ -174,7 +204,13 @@ export async function signIn(identifier, password) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: identifier, password })
         });
-        setStoredSbSession({ access_token: res.access_token, user: res.user?.email || identifier });
+        const nowSec = Math.floor(Date.now() / 1000);
+        setStoredSbSession({
+            access_token: res.access_token,
+            refresh_token: res.refresh_token || "",
+            expires_at: res.expires_at || (nowSec + (res.expires_in || 3600)),
+            user: res.user?.email || identifier
+        });
         return { ok: true, user: res.user?.email || identifier };
     }
     const res = await localFetch("/api/login", {
@@ -190,24 +226,23 @@ export async function signOut() {
     if (isSupabaseMode()) {
         const stored = getStoredSbSession();
         if (stored?.access_token) {
-            await sbFetch("/auth/v1/logout", { method: "POST" }, stored.access_token).catch(() => {});
+            await sbFetch("/auth/v1/logout", { method: "POST" }, stored.access_token).catch(() => { });
         }
         setStoredSbSession(null);
         return;
     }
-    await localFetch("/api/logout", { method: "POST" }).catch(() => {});
+    await localFetch("/api/logout", { method: "POST" }).catch(() => { });
     LOCAL_CSRF_TOKEN = "";
 }
 
 export async function changePassword(currentPassword, newPassword) {
     if (isSupabaseMode()) {
-        const stored = getStoredSbSession();
-        if (!stored?.access_token) throw new Error("Session expired. Sign in again.");
+        const token = await ensureValidAccessToken();
         await sbFetch("/auth/v1/user", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ password: newPassword })
-        }, stored.access_token);
+        }, token);
         return;
     }
     await localFetch("/api/change-password", {
@@ -227,14 +262,13 @@ async function uploadBlobToSupabase(folder, dataUrl, accessToken) {
     const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${storagePath}`, {
         method: "POST",
         headers: sbHeaders(accessToken, {
-            "Content-Type": mime,
-            "x-upsert": "true"
+            "Content-Type": mime
         }),
         body: blob
     });
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || err.error || `Storage upload failed (${res.status})`);
+        throw new Error(`Storage: ${err.message || err.error || `Upload failed (${res.status})`}`);
     }
     const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${storagePath}`;
     return { id, storagePath, publicUrl };
@@ -245,14 +279,13 @@ async function deleteSupabaseStorageObject(storagePath, accessToken) {
     await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${storagePath}`, {
         method: "DELETE",
         headers: sbHeaders(accessToken)
-    }).catch(() => {});
+    }).catch(() => { });
 }
 
 export async function uploadGalleryPhoto({ event, title, date, caption, filename, dataUrl }) {
     if (isSupabaseMode()) {
-        const stored = getStoredSbSession();
-        if (!stored?.access_token) throw new Error("Session expired. Sign in again.");
-        const { id, storagePath, publicUrl } = await uploadBlobToSupabase("gallery", dataUrl, stored.access_token);
+        const token = await ensureValidAccessToken();
+        const { id, storagePath, publicUrl } = await uploadBlobToSupabase("gallery", dataUrl, token);
         const record = {
             id,
             title: title || "Club Event Photo",
@@ -262,14 +295,19 @@ export async function uploadGalleryPhoto({ event, title, date, caption, filename
             url: publicUrl,
             storage_path: storagePath
         };
-        await sbFetch("/rest/v1/gallery_photos", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Prefer: "return=representation"
-            },
-            body: JSON.stringify(record)
-        }, stored.access_token);
+        try {
+            await sbFetch("/rest/v1/gallery_photos", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Prefer: "return=representation"
+                },
+                body: JSON.stringify(record)
+            }, token);
+        } catch (err) {
+            await deleteSupabaseStorageObject(storagePath, token);
+            throw new Error(`Database: ${err.message}`);
+        }
         return record;
     }
 
@@ -283,12 +321,11 @@ export async function uploadGalleryPhoto({ event, title, date, caption, filename
 
 export async function deleteGalleryPhoto(item) {
     if (isSupabaseMode()) {
-        const stored = getStoredSbSession();
-        if (!stored?.access_token) throw new Error("Session expired. Sign in again.");
+        const token = await ensureValidAccessToken();
         await sbFetch(`/rest/v1/gallery_photos?id=eq.${encodeURIComponent(item.id)}`, {
             method: "DELETE"
-        }, stored.access_token);
-        await deleteSupabaseStorageObject(item.storage_path, stored.access_token);
+        }, token);
+        await deleteSupabaseStorageObject(item.storage_path, token);
         return;
     }
     await localFetch(`/api/gallery?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
@@ -296,8 +333,7 @@ export async function deleteGalleryPhoto(item) {
 
 export async function saveTeamData(teamData) {
     if (isSupabaseMode()) {
-        const stored = getStoredSbSession();
-        if (!stored?.access_token) throw new Error("Session expired. Sign in again.");
+        const token = await ensureValidAccessToken();
         await sbFetch("/rest/v1/club_state", {
             method: "POST",
             headers: {
@@ -305,7 +341,7 @@ export async function saveTeamData(teamData) {
                 Prefer: "resolution=merge-duplicates"
             },
             body: JSON.stringify({ key: "team", value: teamData })
-        }, stored.access_token);
+        }, token);
         return;
     }
     await localFetch("/api/team", {
@@ -317,15 +353,23 @@ export async function saveTeamData(teamData) {
 
 export async function uploadTeamPhoto({ headIndex, memberIndex, teamData, dataUrl }) {
     if (isSupabaseMode()) {
-        const stored = getStoredSbSession();
-        if (!stored?.access_token) throw new Error("Session expired. Sign in again.");
+        const token = await ensureValidAccessToken();
         const target = memberIndex === null ? teamData[headIndex] : teamData[headIndex].members[memberIndex];
+        const prevImg = target?.img || "";
         const prevPath = target?.storagePath || "";
-        const { storagePath, publicUrl } = await uploadBlobToSupabase("team", dataUrl, stored.access_token);
+        const { storagePath, publicUrl } = await uploadBlobToSupabase("team", dataUrl, token);
+
         target.img = publicUrl;
         target.storagePath = storagePath;
-        await saveTeamData(teamData);
-        if (prevPath) await deleteSupabaseStorageObject(prevPath, stored.access_token);
+        try {
+            await saveTeamData(teamData);
+        } catch (err) {
+            target.img = prevImg;
+            target.storagePath = prevPath;
+            await deleteSupabaseStorageObject(storagePath, token);
+            throw new Error(`Database: ${err.message}`);
+        }
+        if (prevPath) await deleteSupabaseStorageObject(prevPath, token);
         return publicUrl;
     }
     const res = await localFetch("/api/team/upload-photo", {
@@ -338,14 +382,20 @@ export async function uploadTeamPhoto({ headIndex, memberIndex, teamData, dataUr
 
 export async function removeTeamPhoto({ headIndex, memberIndex, teamData }) {
     if (isSupabaseMode()) {
-        const stored = getStoredSbSession();
-        if (!stored?.access_token) throw new Error("Session expired. Sign in again.");
+        const token = await ensureValidAccessToken();
         const target = memberIndex === null ? teamData[headIndex] : teamData[headIndex].members[memberIndex];
+        const prevImg = target?.img || "";
         const prevPath = target?.storagePath || "";
         target.img = "";
         target.storagePath = "";
-        await saveTeamData(teamData);
-        if (prevPath) await deleteSupabaseStorageObject(prevPath, stored.access_token);
+        try {
+            await saveTeamData(teamData);
+        } catch (err) {
+            target.img = prevImg;
+            target.storagePath = prevPath;
+            throw new Error(`Database: ${err.message}`);
+        }
+        if (prevPath) await deleteSupabaseStorageObject(prevPath, token);
         return;
     }
     const qs = new URLSearchParams({ headIndex: String(headIndex) });
